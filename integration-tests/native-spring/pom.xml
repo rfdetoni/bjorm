@@ -1,0 +1,34 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.1.1</version>
+    <relativePath/>
+  </parent>
+  <groupId>com.github.rfdetoni.bjorm</groupId>
+  <artifactId>bjorm-native-spring-smoke</artifactId>
+  <version>1.0.0</version>
+  <properties><java.version>25</java.version></properties>
+  <dependencies>
+    <dependency><groupId>com.github.rfdetoni.bjorm</groupId><artifactId>bjorm-spring-boot</artifactId><version>${bjorm.version}</version></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-jdbc</artifactId></dependency>
+    <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><version>42.7.7</version><scope>runtime</scope></dependency>
+  </dependencies>
+  <build><plugins>
+    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId>
+      <configuration><annotationProcessorPaths>
+        <path><groupId>com.github.rfdetoni.bjorm</groupId><artifactId>bjorm-processor</artifactId><version>${bjorm.version}</version></path>
+        <path><groupId>com.github.rfdetoni.bjorm</groupId><artifactId>bjorm-core</artifactId><version>${bjorm.version}</version></path>
+      </annotationProcessorPaths>
+      <annotationProcessors><annotationProcessor>com.github.rfdetoni.bjorm.processor.EntityProcessor</annotationProcessor></annotationProcessors>
+      </configuration>
+    </plugin>
+    <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
+    <plugin><groupId>org.graalvm.buildtools</groupId><artifactId>native-maven-plugin</artifactId>
+      <configuration><imageName>bjorm-native-spring-smoke</imageName><buildArgs><buildArg>--no-fallback</buildArg><buildArg>-O1</buildArg><buildArg>-march=compatibility</buildArg></buildArgs></configuration>
+    </plugin>
+  </plugins></build>
+</project>

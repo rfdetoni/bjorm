@@ -181,9 +181,37 @@ jobs:
       - name: Compile and execute native MySQL integration
         run: bash scripts/verify-native.sh mysql
 
+  native-spring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bjorm
+          POSTGRES_PASSWORD: bjorm_test
+          POSTGRES_DB: bjorm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bjorm -d bjorm_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and execute real Spring AOT application
+        run: |
+          bash scripts/verify-native-spring.sh
+
   publish-snapshot:
     name: Publish verified Maven snapshot
-    needs: [java, postgres, mysql, native-postgres, native-mysql]
+    needs: [java, postgres, mysql, native-postgres, native-mysql, native-spring]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
