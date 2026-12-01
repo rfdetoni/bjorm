@@ -120,9 +120,98 @@ jobs:
       - name: Verify Spring-managed transaction join against real MySQL
         run: mvn -B -ntp -pl bjorm-spring-boot -am test
 
+  native-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bjorm
+          POSTGRES_PASSWORD: bjorm_test
+          POSTGRES_DB: bjorm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bjorm -d bjorm_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      BJORM_TEST_JDBC_URL: jdbc:postgresql://localhost:5432/bjorm_test
+      BJORM_TEST_USER: bjorm
+      BJORM_TEST_PASSWORD: bjorm_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compile and execute native PostgreSQL integration
+        run: bash scripts/verify-native.sh postgres
+
+  native-mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: bjorm_test
+          MYSQL_DATABASE: bjorm_test
+          MYSQL_USER: bjorm
+          MYSQL_PASSWORD: bjorm_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pbjorm_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      BJORM_MYSQL_JDBC_URL: jdbc:mysql://localhost:3306/bjorm_test?sslMode=DISABLED&allowPublicKeyRetrieval=true
+      BJORM_MYSQL_USER: bjorm
+      BJORM_MYSQL_PASSWORD: bjorm_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compile and execute native MySQL integration
+        run: bash scripts/verify-native.sh mysql
+
+  native-spring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bjorm
+          POSTGRES_PASSWORD: bjorm_test
+          POSTGRES_DB: bjorm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bjorm -d bjorm_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and execute real Spring AOT application
+        run: |
+          bash scripts/verify-native-spring.sh
+
   publish-snapshot:
     name: Publish verified Maven snapshot
-    needs: [java, postgres, mysql]
+    needs: [java, postgres, mysql, native-postgres, native-mysql, native-spring]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

@@ -45,6 +45,14 @@ public final class EntityProcessor extends AbstractProcessor {
             try(Writer w=processingEnv.getFiler().createResource(StandardLocation.CLASS_OUTPUT,"","META-INF/services/com.github.rfdetoni.bjorm.EntityMapper").openWriter()){
                 for(String name:mapperServices)w.write(name+"\n");
             }catch(IOException e){error(null,"Could not write generated mapper service index: "+e.getMessage());}
+            // Native Image needs only the public no-arg constructor of SPI providers.
+            // Per-provider paths also avoid collisions when multiple JARs contribute mappers.
+            for(String mapper:mapperServices) {
+                String path="META-INF/native-image/bjorm/"+mapper+"/reflect-config.json";
+                try(Writer w=processingEnv.getFiler().createResource(StandardLocation.CLASS_OUTPUT,"",path).openWriter()){
+                    w.write("[{\"name\":\""+mapper+"\",\"methods\":[{\"name\":\"<init>\",\"parameterTypes\":[]}]}]\n");
+                }catch(IOException e){error(null,"Could not write native mapper metadata: "+e.getMessage());}
+            }
         }
         return true;
     }
