@@ -1210,3 +1210,9 @@ public record Document(@Id UUID id, @Json(codec = IntListCodec.class) List<Integ
 ```
 
 In production, implement codecs using your application's Jackson ObjectMapper (or another serializer). The generated mapper keeps one codec instance and calls it on a non-null value; null columns remain SQL NULL. Use thread-safe, stateless codecs because a generated mapper is shared across threads. SQL uses `CAST(? AS jsonb)` on PostgreSQL and `CAST(? AS JSON)` on MySQL. No reflective entity conversion is added to BJORM's hot path.
+
+## GraalVM Native Image (Java 25)
+
+The annotation processor emits narrow constructor reachability metadata for generated mapper SPI providers alongside the existing service index. Explicit mapper registration remains supported; no reflection is added to row mapping. Use a clean build when changing entity definitions. The native CI compiles and executes the JDBC integration suites with disposable PostgreSQL and MySQL databases. Run `bash scripts/verify-native.sh postgres` or `bash scripts/verify-native.sh mysql` with the corresponding test database environment variables and GraalVM 25 installed. Do not point integration tests at production databases.
+
+Spring applications must also activate Spring Boot's native profile and validate their own dynamic libraries, JSON bindings and startup configuration; BJORM metadata does not cover arbitrary application classes or drivers.
