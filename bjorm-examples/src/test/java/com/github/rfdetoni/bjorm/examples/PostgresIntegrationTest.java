@@ -87,7 +87,7 @@ public final class PostgresIntegrationTest {
             ItSharedRoot_BjormMapper.INSTANCE,ItSharedBranch_BjormMapper.INSTANCE,ItSharedLeaf_BjormMapper.INSTANCE);
         // Exercise automatic SPI discovery in addition to explicit mapper registration.
         Bjorm discovered=Bjorm.open(ds);
-        if(discovered.count(ItUser.class)!=0)throw new AssertionError("SPI mapper discovery");
+        if(discovered.count(ItUser.class,null)!=0)throw new AssertionError("SPI mapper discovery");
         UUID id=UUID.randomUUID();ItUser alice=new ItUser(id,"BJORM",34);
         try {
             RoutineResult sum=db.function("bjorm_it_sum")
