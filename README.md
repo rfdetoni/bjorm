@@ -1216,3 +1216,51 @@ In production, implement codecs using your application's Jackson ObjectMapper (o
 The annotation processor emits narrow constructor reachability metadata for generated mapper SPI providers alongside the existing service index. Explicit mapper registration remains supported; no reflection is added to row mapping. Use a clean build when changing entity definitions. The native CI compiles and executes the JDBC integration suites with disposable PostgreSQL and MySQL databases. Run `bash scripts/verify-native.sh postgres` or `bash scripts/verify-native.sh mysql` with the corresponding test database environment variables and GraalVM 25 installed. Do not point integration tests at production databases.
 
 Spring applications must also activate Spring Boot's native profile and validate their own dynamic libraries, JSON bindings and startup configuration; BJORM metadata does not cover arbitrary application classes or drivers.
+
+## Quarkus (optional adapter)
+
+Add `com.github.rfdetoni.bjorm:bjorm-quarkus:0.3.19-SNAPSHOT` to a Quarkus
+4.0.2.1 application using Java 25, plus the corresponding `quarkus-jdbc-*`
+JDBC driver extension. The adapter uses CDI, Agroal and Narayana; it does
+not depend on Spring, JPA or Hibernate and leaves the core unchanged.
+
+Configure the default JDBC datasource and transaction integration:
+
+```properties
+quarkus.datasource.db-kind=postgresql
+quarkus.datasource.jdbc.transactions=enabled
+bjorm.dialect=postgresql
+bjorm.jdbc.query-timeout-seconds=30
+bjorm.jdbc.max-buffered-rows=100000
+bjorm.jdbc.fetch-size=128
+bjorm.jdbc.batch-size=256
+bjorm.tenant.required=false
+```
+
+Inject `Bjorm` with `@Inject`. Register generated stateless mappers as
+`@Produces @Singleton EntityMapper<MyEntity>` for explicit registration,
+particularly in a native image; if none are present BJORM uses its existing
+ServiceLoader discovery. A custom CDI `@Produces @Singleton Bjorm` bean can
+replace the adapter's default bean for named datasources or dedicated tenant
+pools.
+
+With `jakarta.transaction.Transactional`, Agroal borrows the enlisted
+connection and Narayana owns commit/rollback. BJORM's internal multi-statement
+methods join that transaction; do not call explicit `db.tx` or `db.txResult`
+inside it. Outside JTA those methods can own the local JDBC transaction as
+usual. The default producer rejects disabled JDBC transaction integration. Keep
+`quarkus.datasource.jdbc.transactions=enabled` (or `xa` when required), and let failures
+propagate through the transactional boundary (or mark it rollback-only if
+handled). Do not share a JTA transaction between different tenant scopes or
+mix tenant operations and unscoped/admin operations on one datasource.
+
+For PostgreSQL schema multitenancy, set `bjorm.tenant.required=true` and use
+`db.forTenant(authorizedSchema)` only after server-side tenant authorization.
+The core rejects unscoped access, fixed-schema mappers and arbitrary tenant
+native SQL by default; `SET LOCAL search_path` is transaction-scoped. Use
+least-privileged roles or separate tenant pools where stronger database-level
+isolation is necessary. The adapter is not an IAM or tenant registry.
+
+Run `mvn -pl bjorm-quarkus -am test` for CDI and JTA tests (H2 by default).
+Set `BJORM_TEST_JDBC_URL`, `BJORM_TEST_USER`, `BJORM_TEST_PASSWORD` to a disposable
+PostgreSQL database for the same tests plus real schema/connection-reuse checks.

@@ -34,6 +34,7 @@
     <module>bjorm-processor</module>
     <module>bjorm-examples</module>
     <module>bjorm-spring-boot</module>
+    <module>bjorm-quarkus</module>
     <module>bjorm-benchmarks</module>
   </modules>
 

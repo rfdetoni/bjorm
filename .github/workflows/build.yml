@@ -71,8 +71,8 @@ jobs:
             -DoutputDirectory=bjorm-examples/target
       - name: Verify against real PostgreSQL
         run: bash scripts/verify.sh
-      - name: Verify Spring-managed transaction join against real PostgreSQL
-        run: mvn -B -ntp -pl bjorm-spring-boot -am test
+      - name: Verify Spring and Quarkus transaction joining against real PostgreSQL
+        run: mvn -B -ntp -pl bjorm-spring-boot,bjorm-quarkus -am test
 
   mysql:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.title, '[full-db]')
@@ -241,4 +241,4 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mvn -B -ntp -pl bjorm-core,bjorm-processor,bjorm-spring-boot -am -DskipTests deploy
+          mvn -B -ntp -pl bjorm-core,bjorm-processor,bjorm-spring-boot,bjorm-quarkus -am -DskipTests deploy

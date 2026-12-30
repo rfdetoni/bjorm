@@ -7,7 +7,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 BASE = Path(__file__).resolve().parents[1]
-MODULES = ("bjorm-core", "bjorm-processor", "bjorm-examples", "bjorm-spring-boot", "bjorm-benchmarks")
+MODULES = ("bjorm-core", "bjorm-processor", "bjorm-examples", "bjorm-spring-boot", "bjorm-quarkus", "bjorm-benchmarks")
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 PATTERN = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
 

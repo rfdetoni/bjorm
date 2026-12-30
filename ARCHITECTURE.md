@@ -12,6 +12,7 @@ Bare Metal Java ORM. Java 25, PostgreSQL-first, direct JDBC, compile-time genera
 | `bjorm-processor` | `javac` annotation processor for POJO/record CRUD, typed fields, `@Projection`, `@Query` |
 | `bjorm-examples` | Source examples, processor/smoke checks and PostgreSQL/MySQL real-driver integrations |
 | `bjorm-spring-boot` | Optional Boot 4 auto configuration; never imported by core |
+| `bjorm-quarkus` | Optional Quarkus CDI producer for Agroal/Narayana JTA; core remains framework-free |
 | `bjorm-benchmarks` | JMH benchmark (mapper vs manual reader; real database benchmarking still needed) |
 
 ## Dependencies and state
@@ -23,6 +24,7 @@ Bare Metal Java ORM. Java 25, PostgreSQL-first, direct JDBC, compile-time genera
 - Explicit `Bjorm.tx`: single owned connection; `Transaction` guarded against reuse or cross-thread access. Calling `db` methods inside a tx instead of `tx` would borrow another connection and is prohibited by contract.
 - Batch is transactional by default when called from `db`; batches inside `tx` reuse its connection; driver `SUCCESS_NO_INFO` is rejected for optimistic versioned batch.
 - `forEach` invokes consumers within a read transaction with cursor-friendly fetch size. The processor never exposes `ResultSet` beyond a controlled scope.
+- Quarkus adapter uses the Agroal-managed default JDBC datasource directly, joins JTA with the same auto-commit ownership contract and permits an application-owned producer. PostgreSQL schema isolation is tested with a reusable one-connection pool.
 - Spring Boot adapter wraps the target DataSource in `TransactionAwareDataSourceProxy` so Spring-managed transaction context is respected; explicit `Bjorm.tx` cannot nest into an existing managed JDBC transaction; internal multi-statement operations join that transaction instead.
 
 ## Transaction-bound row locks

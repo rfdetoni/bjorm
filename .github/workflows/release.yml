@@ -90,7 +90,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mvn -B -ntp -pl bjorm-core,bjorm-processor,bjorm-spring-boot -am -DskipTests deploy
+          mvn -B -ntp -pl bjorm-core,bjorm-processor,bjorm-spring-boot,bjorm-quarkus -am -DskipTests deploy
       - name: Prepare next development snapshot
         env:
           NEXT_VERSION: ${{ steps.versions.outputs.next_snapshot }}
